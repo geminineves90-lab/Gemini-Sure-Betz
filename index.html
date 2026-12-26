@@ -26,6 +26,7 @@ button{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;backg
 .badge{display:inline-block;background:rgba(56,189,248,.15);color:#38bdf8;border:1px solid rgba(56,189,248,.5);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;text-transform:uppercase;margin-bottom:8px}
 .card p{background:#050c1c;border:1px solid rgba(56,189,248,.18);padding:10px 12px;border-radius:8px;font-size:14px;color:#bae6fd;margin-top:8px}
 .card p b{color:#38bdf8}
+.wa-btn{display:block;width:100%;text-align:center;padding:13px;margin:18px 0 6px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 0 18px rgba(34,197,94,.45)}
 </style>
 </head>
 <body>
@@ -56,12 +57,15 @@ button{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;backg
   </div>
   <div id="list">Loading games...</div>
 </div>
+<a id="wa-link" class="wa-btn" href="#" target="_blank">WhatsApp: 0747920030</a>
 <script>
+const WA_NUMBER='256747920030';
 const URL_BASE='https://'+'uiuimxnanbdlmoqsvaur'+'.supabase.co';
 const KEY='sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
 const ADMIN='geminineves90@gmail.com';
 let token=localStorage.getItem('t')||'',email=localStorage.getItem('e')||'',games=[],filter='All';
 const $=id=>document.getElementById(id);
+$('wa-link').href='https://'+'wa.me/'+WA_NUMBER+'?text=Hello%20Gemini-Sure-Betz';
 const isAdmin=()=>email.toLowerCase()===ADMIN.toLowerCase();
 function openApp(){$('auth-box').classList.add('hidden');$('app-box').classList.remove('hidden');$('admin-box').classList.toggle('hidden',!isAdmin());fetchGames();}
 function openAuth(){token='';email='';localStorage.removeItem('t');localStorage.removeItem('e');$('auth-box').classList.remove('hidden');$('app-box').classList.add('hidden');}
