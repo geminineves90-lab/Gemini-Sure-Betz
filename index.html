@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Packages</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .hidden { display: none !important; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px 16px; background: radial-gradient(circle at top, #0c1e3d 0%, #050a18 100%); color: #e0f2fe; min-height: 100vh; }
+  h2 { font-size: 23px; font-weight: 800; margin-bottom: 18px; text-align: center; color: #fff; text-shadow: 0 0 18px rgba(56,189,248,0.55); }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 12px; color: #38bdf8; }
+  .card { background: rgba(15, 28, 56, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); padding: 22px; border-radius: 16px; margin-bottom: 18px; box-shadow: 0 0 25px rgba(14,165,233,0.18); }
+  input, select { width: 100%; padding: 13px 14px; margin: 8px 0; border-radius: 10px; border: 1px solid rgba(56,189,248,0.3); background: rgba(5,12,28,0.9); color: #fff; font-size: 15px; outline: none; }
+  input:focus, select:focus { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.45); }
+  button { width: 100%; padding: 13px; margin: 8px 0; border-radius: 10px; border: none; background: linear-gradient(135deg, #0284c7, #38bdf8); color: #030712; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 0 18px rgba(56,189,248,0.45); }
+  #btn-signup { background: transparent !important; border: 1px solid rgba(56,189,248,0.45); color: #7dd3fc; box-shadow: none; }
+  #btn-signout, .del { background: linear-gradient(135deg, #dc2626, #f43f5e) !important; color: #fff; box-shadow: 0 0 14px rgba(244,63,94,0.4); padding: 10px; font-size: 13px; }
+  #msg { text-align: center; margin-top: 12px; font-size: 14px; font-weight: bold; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .tab { width: auto; padding: 8px 14px; margin: 0; border-radius: 20px; background: rgba(15,28,56,0.8); border: 1px solid rgba(56,189,248,0.3); color: #bae6fd; font-size: 13px; font-weight: 600; box-shadow: none; }
+  .tab.active { background: #38bdf8; border-color: #38bdf8; color: #050a18; font-weight: 800; box-shadow: 0 0 14px rgba(56,189,248,0.6); }
+  .badge { display: inline-block; background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.5); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+  .card p { background: rgba(5,12,28,0.75); border: 1px solid rgba(56,189,248,0.18); padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #bae6fd; margin-top: 8px; }
+  .card p b { color: #38bdf8; }
+</style>
+</head>
+<body>
+
+<div id="auth-box" class="card">
+  <h2>Sign In to View Packages</h2>
+  <input type="email" id="email" placeholder="Email address">
+  <input type="password" id="password" placeholder="Password (min 6 chars)">
+  <button id="btn-signin">Sign In</button>
+  <button id="btn-signup">Create Free Account</button>
+  <p id="msg"></p>
+</div>
+
+<div id="app-box" class="hidden">
+  <button id="btn-signout" style="margin-bottom:15px;">Sign Out</button>
+
+  <div id="admin-box" class="card hidden">
+    <h3>Post New Game (Admin)</h3>
+    <select id="pkg">
+      <option value="odd5">odd5</option>
+      <option value="Gold">Gold</option>
+      <option value="Akatafa">Akatafa</option>
+      <option value="odd10">odd10</option>
+      <option value="akatambula">akatambula</option>
+      <option value="odd50choose">odd50choose</option>
+      <option value="vip">vip</option>
+      <option value="vvip">vvip</option>
+    </select>
+    <input type="text" id="match" placeholder="Match (e.g. Arsenal vs Chelsea)">
+    <input type="text" id="pred" placeholder="Prediction (e.g. Home Win)">
+    <input type="text" id="odds" placeholder="Odds (e.g. 1.85)">
+    <button id="btn-post">Post Game</button>
+  </div>
+
+  <h2>Available Packages</h2>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-pkg="All">All</button>
+    <button class="tab" data-pkg="odd5">odd5</button>
+    <button class="tab" data-pkg="Gold">Gold</button>
+    <button class="tab" data-pkg="Akatafa">Akatafa</button>
+    <button class="tab" data-pkg="odd10">odd10</button>
+    <button class="tab" data-pkg="akatambula">akatambula</button>
+    <button class="tab" data-pkg="odd50choose">odd50choose</button>
+    <button class="tab" data-pkg="vip">vip</button>
+    <button class="tab" data-pkg="vvip">vvip</button>
+  </div>
+  <div id="list">Loading games...</div>
+</div>
+
+<script>
+const URL_BASE = 'https://' + 'uiuimxnanbdlmoqsvaur' + '.supabase.co';
+const KEY = 'sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
+const ADMIN = 'geminineves90@gmail.com';
+let token = localStorage.getItem('t') || '';
+let email = localStorage.getItem('e') || '';
+let games = [];
+let filter = 'All';
+
+const $ = id => document.getElementById(id);
+const isAdmin = () => email.toLowerCase() === ADMIN.toLowerCase();
+
+function openApp() {
+  $('auth-box').classList.add('hidden');
+  $('app-box').classList.remove('hidden');
+  $('admin-box').classList.toggle('hidden', !isAdmin());
+  fetchGames();
+}
+
+function openAuth() {
+  token = ''; email = '';
+  localStorage.removeItem('t'); localStorage.removeItem('e');
+  $('auth-box').classList.remove('hidden');
+  $('app-box').classList.add('hidden');
+}
+
+$('btn-signup').addEventListener('click', async () => {
+  $('msg').style.color = '#7dd3fc';
+  $('msg').innerText = 'Creating account...';
+  try {
+    const r = await fetch(URL_BASE + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('email').value.trim(), password: $('password').value })
+    });
+    const d = await r.json();
+    if (!r.ok) { $('msg').style.color = '#f87171'; $('msg').innerText = d.error_description || d.msg || d.message || 'Sign up error'; }
+    else { $('msg').style.color = '#38bdf8'; $('msg').innerText = 'Account created! Tap Sign In.'; }
+  } catch (e) { $('msg').style.color = '#f87171'; $('msg').innerText = 'Error: ' + e.message; }
+});
+
+$('btn-signin').addEventListener('click', async () => {
+  $('msg').style.color = '#7dd3fc';
+  $('msg').innerText = 'Signing in...';
+  try {
+    const r = await fetch(URL_BASE + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('email').value.trim(), password: $('password').value })
+    });
+    const d = await r.json();
+    if (!r.ok) { $('msg').style.color = '#f87171'; $('msg').innerText = d.error_description || d.msg || d.message || 'Invalid email or password'; }
+    else {
+      token = d.access_token; email = d.user.email;
+      localStorage.setItem('t', token); localStorage.setItem('e', email);
+      $('msg').innerText = '';
+      openApp();
+    }
+  } catch (e) { $('msg').style.color = '#f87171'; $('msg').innerText = 'Error: ' + e.message; }
+});
+
+$('btn-signout').addEventListener('click', openAuth);
+
+$('btn-post').addEventListener('click', async () => {
+  const match_title = $('match').value.trim();
+  const prediction = $('pred').value.trim();
+  const odds = $('odds').value.trim();
+  if (!match_title || !prediction || !odds) return alert('Fill in Match, Prediction, and Odds.');
+  try {
+    const r = await fetch(URL_BASE + '/rest/v1/games', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ package_name: $('pkg').value, match_title, prediction, odds })
+    });
+    if (!r.ok) {
+      const d = await r.json();
+      alert('Failed: ' + (d.message || 'Run the SQL policy in Supabase'));
+    } else {
+      alert('Game posted!');
+      $('match').value = ''; $('pred').value = ''; $('odds').value = '';
+      fetchGames();
+    }
+  } catch (e) { alert('Error: ' + e.message); }
+});
+
+$('tabs').addEventListener('click', e => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  filter = e.target.getAttribute('data-pkg');
+  drawGames();
+});
+
+async function delGame(id) {
+  if (!confirm('Delete this game?')) return;
+  const r = await fetch(URL_BASE + '/rest/v1/games?id=eq.' + id, {
+    method: 'DELETE',
+    headers: { apikey: KEY, Authorization: 'Bearer ' + token }
+  });
+  if (r.ok) fetchGames();
+}
+
+function drawGames() {
+  const shown = filter === 'All' ? games : games.filter(g => g.package_name === filter);
+  if (!shown.length) { $('list').innerText = 'No games in this package yet.'; return; }
+  $('list').innerHTML = shown.map(g => `
+    <div class="card">
+      <span class="badge">${g.package_name}</span>
+      <h3>${g.match_title}</h3>
+      <p><b>Pick:</b> ${g.prediction} | <b>Odds:</b> ${g.odds}</p>
+      ${isAdmin() ? `<button class="del" onclick="delGame(${g.id})">Delete</button>` : ''}
+    </div>
+  `).join('');
+}
+
+async function fetchGames() {
+  try {
+    const r = await fetch(URL_BASE + '/rest/v1/games?select=*&order=created_at.desc', {
+      headers: { apikey: KEY, Authorization: 'Bearer ' + token }
+    });
+    const d = await r.json();
+    if (!r.ok) { openAuth(); $('msg').style.color = '#f87171'; $('msg').innerText = 'Please sign in again.'; return; }
+    games = Array.isArray(d) ? d : [];
+    drawGames();
+  } catch (e) { $('list').innerText = 'Error: ' + e.message; }
+}
+
+if (token) openApp();
+</script>
+</body>
+</html>
