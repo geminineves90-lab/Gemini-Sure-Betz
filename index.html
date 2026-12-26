@@ -45,17 +45,19 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_URL = 'https://uiuimxnanbdlmoqsvaur.supabase.co/rest/v1/';
     const SUPABASE_KEY = 'sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
     const ADMIN_EMAIL = 'geminineves90@gmail.com;
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     async function checkUser() {
       const { data: { user } } = await sb.auth.getUser();
       if (user) {
         document.getElementById('auth-box').classList.add('hidden');
         document.getElementById('app-box').classList.remove('hidden');
-        if (user.email === ADMIN_EMAIL) document.getElementById('admin-box').classList.remove('hidden');
+        if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+          document.getElementById('admin-box').classList.remove('hidden');
+        }
         loadGames();
       } else {
         document.getElementById('auth-box').classList.remove('hidden');
@@ -64,23 +66,32 @@
     }
 
     async function signUp() {
+      document.getElementById('auth-msg').innerText = 'Creating account...';
       const { error } = await sb.auth.signUp({
-        email: document.getElementById('email').value,
+        email: document.getElementById('email').value.trim(),
         password: document.getElementById('password').value
       });
       document.getElementById('auth-msg').innerText = error ? error.message : 'Account created! You can now sign in.';
     }
 
     async function signIn() {
+      document.getElementById('auth-msg').innerText = 'Signing in...';
       const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById('email').value,
+        email: document.getElementById('email').value.trim(),
         password: document.getElementById('password').value
       });
-      if (error) document.getElementById('auth-msg').innerText = error.message;
-      else checkUser();
+      if (error) {
+        document.getElementById('auth-msg').innerText = error.message;
+      } else {
+        document.getElementById('auth-msg').innerText = '';
+        checkUser();
+      }
     }
 
-    async function signOut() { await sb.auth.signOut(); checkUser(); }
+    async function signOut() {
+      await sb.auth.signOut();
+      checkUser();
+    }
 
     async function addGame() {
       const { error } = await sb.from('games').insert([{
@@ -89,12 +100,28 @@
         prediction: document.getElementById('pred').value,
         odds: document.getElementById('odds').value
       }]);
-      if (error) alert(error.message);
-      else { alert('Game posted!'); loadGames(); }
+      if (error) {
+        alert(error.message);
+      } else {
+        alert('Game posted!');
+        document.getElementById('pkg').value = '';
+        document.getElementById('match').value = '';
+        document.getElementById('pred').value = '';
+        document.getElementById('odds').value = '';
+        loadGames();
+      }
     }
 
     async function loadGames() {
-      const { data } = await sb.from('games').select('*').order('created_at', { ascending: false });
+      const { data, error } = await sb.from('games').select('*').order('created_at', { ascending: false });
+      if (error) {
+        document.getElementById('games-list').innerText = error.message;
+        return;
+      }
+      if (!data || data.length === 0) {
+        document.getElementById('games-list').innerText = 'No games posted yet.';
+        return;
+      }
       document.getElementById('games-list').innerHTML = data.map(g => `
         <div class="card">
           <span class="badge">${g.package_name}</span>
