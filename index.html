@@ -7,10 +7,14 @@
   <style>
     body { font-family: sans-serif; max-width: 500px; margin: 20px auto; padding: 15px; background: #f4f4f9; }
     .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; }
+    input, select, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; font-size: 15px; }
     button { background: #2563eb; color: white; border: none; font-weight: bold; cursor: pointer; }
-    .badge { background: #10b981; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+    .badge { background: #10b981; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; text-transform: uppercase; }
     .hidden { display: none; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
+    .filter-btn { width: auto; padding: 6px 12px; margin: 0; background: #e5e7eb; color: #111827; font-size: 13px; }
+    .filter-btn.active { background: #2563eb; color: white; }
+    .del-btn { background: #ef4444; padding: 6px 10px; font-size: 12px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -29,7 +33,16 @@
 
     <div id="admin-box" class="card hidden">
       <h3>Post New Game (Admin)</h3>
-      <input type="text" id="pkg" placeholder="Package (e.g. Free Daily, VIP)">
+      <select id="pkg">
+        <option value="odd5">odd5</option>
+        <option value="Gold">Gold</option>
+        <option value="Akatafa">Akatafa</option>
+        <option value="odd10">odd10</option>
+        <option value="akatambula">akatambula</option>
+        <option value="odd50choose">odd50choose</option>
+        <option value="vip">vip</option>
+        <option value="vvip">vvip</option>
+      </select>
       <input type="text" id="match" placeholder="Match (e.g. Arsenal vs Chelsea)">
       <input type="text" id="pred" placeholder="Prediction (e.g. Home Win)">
       <input type="text" id="odds" placeholder="Odds (e.g. 1.85)">
@@ -37,6 +50,18 @@
     </div>
 
     <h2>Available Packages</h2>
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('All', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('odd5', this)">odd5</button>
+      <button class="filter-btn" onclick="setFilter('Gold', this)">Gold</button>
+      <button class="filter-btn" onclick="setFilter('Akatafa', this)">Akatafa</button>
+      <button class="filter-btn" onclick="setFilter('odd10', this)">odd10</button>
+      <button class="filter-btn" onclick="setFilter('akatambula', this)">akatambula</button>
+      <button class="filter-btn" onclick="setFilter('odd50choose', this)">odd50choose</button>
+      <button class="filter-btn" onclick="setFilter('vip', this)">vip</button>
+      <button class="filter-btn" onclick="setFilter('vvip', this)">vvip</button>
+    </div>
+
     <div id="games-list">Loading games...</div>
   </div>
 
@@ -48,11 +73,17 @@
 
     let userToken = localStorage.getItem('sb_token') || '';
     let userEmail = localStorage.getItem('sb_email') || '';
+    let allGames = [];
+    let currentFilter = 'All';
+
+    function isAdmin() {
+      return userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    }
 
     function showApp() {
       document.getElementById('auth-box').classList.add('hidden');
       document.getElementById('app-box').classList.remove('hidden');
-      if (userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      if (isAdmin()) {
         document.getElementById('admin-box').classList.remove('hidden');
       } else {
         document.getElementById('admin-box').classList.add('hidden');
@@ -67,6 +98,7 @@
 
     async function signUp() {
       const msg = document.getElementById('auth-msg');
+      msg.style.color = 'red';
       msg.innerText = 'Creating account...';
       try {
         const res = await fetch(BASE_URL + '/auth/v1/signup', {
@@ -127,6 +159,15 @@
     }
 
     async function addGame() {
+      const matchVal = document.getElementById('match').value.trim();
+      const predVal = document.getElementById('pred').value.trim();
+      const oddsVal = document.getElementById('odds').value.trim();
+
+      if (!matchVal || !predVal || !oddsVal) {
+        alert('Please fill in Match, Prediction, and Odds.');
+        return;
+      }
+
       try {
         const res = await fetch(BASE_URL + '/rest/v1/games', {
           method: 'POST',
@@ -138,17 +179,16 @@
           },
           body: JSON.stringify({
             package_name: document.getElementById('pkg').value,
-            match_title: document.getElementById('match').value,
-            prediction: document.getElementById('pred').value,
-            odds: document.getElementById('odds').value
+            match_title: matchVal,
+            prediction: predVal,
+            odds: oddsVal
           })
         });
         if (!res.ok) {
           const errData = await res.json();
-          alert('Error: ' + (errData.message || 'Could not post game'));
+          alert('Upload failed: ' + (errData.message || errData.hint || 'Check SQL policy'));
         } else {
           alert('Game posted!');
-          document.getElementById('pkg').value = '';
           document.getElementById('match').value = '';
           document.getElementById('pred').value = '';
           document.getElementById('odds').value = '';
@@ -157,6 +197,51 @@
       } catch (err) {
         alert('Network error: ' + err.message);
       }
+    }
+
+    async function deleteGame(id) {
+      if (!confirm('Delete this game?')) return;
+      try {
+        const res = await fetch(BASE_URL + '/rest/v1/games?id=eq.' + id, {
+          method: 'DELETE',
+          headers: {
+            'apikey': API_KEY,
+            'Authorization': 'Bearer ' + userToken
+          }
+        });
+        if (res.ok) loadGames();
+        else alert('Could not delete game.');
+      } catch (err) {
+        alert('Network error: ' + err.message);
+      }
+    }
+
+    function setFilter(pkgName, btn) {
+      currentFilter = pkgName;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderGames();
+    }
+
+    function renderGames() {
+      const list = document.getElementById('games-list');
+      const filtered = currentFilter === 'All'
+        ? allGames
+        : allGames.filter(g => g.package_name === currentFilter);
+
+      if (!filtered || filtered.length === 0) {
+        list.innerText = 'No games posted in this package yet.';
+        return;
+      }
+
+      list.innerHTML = filtered.map(g => `
+        <div class="card">
+          <span class="badge">${g.package_name}</span>
+          <h3>${g.match_title}</h3>
+          <p><strong>Pick:</strong> ${g.prediction} | <strong>Odds:</strong> ${g.odds}</p>
+          ${isAdmin() ? `<button class="del-btn" onclick="deleteGame(${g.id})">Delete Game</button>` : ''}
+        </div>
+      `).join('');
     }
 
     async function loadGames() {
@@ -170,28 +255,3 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          list.innerText = 'Error loading games: ' + (data.message || 'Session expired, sign out and back in.');
-          return;
-        }
-        if (!data || data.length === 0) {
-          list.innerText = 'No games posted yet.';
-          return;
-        }
-        list.innerHTML = data.map(g => `
-          <div class="card">
-            <span class="badge">${g.package_name}</span>
-            <h3>${g.match_title}</h3>
-            <p><strong>Pick:</strong> ${g.prediction} | <strong>Odds:</strong> ${g.odds}</p>
-          </div>
-        `).join('');
-      } catch (err) {
-        list.innerText = 'Network error: ' + err.message;
-      }
-    }
-
-    if (userToken) {
-      showApp();
-    }
-  </script>
-</body>
-</html>
