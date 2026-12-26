@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daily Game Packages</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     body { font-family: sans-serif; max-width: 500px; margin: 20px auto; padding: 15px; background: #f4f4f9; }
     .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
@@ -16,21 +15,18 @@
 </head>
 <body>
 
-  <!-- Login / Sign Up Box -->
   <div id="auth-box" class="card">
     <h2>Sign In to View Packages</h2>
     <input type="email" id="email" placeholder="Email address">
     <input type="password" id="password" placeholder="Password (min 6 chars)">
     <button onclick="signIn()">Sign In</button>
     <button style="background:#4b5563;" onclick="signUp()">Create Free Account</button>
-    <p id="auth-msg" style="color:red;"></p>
+    <p id="auth-msg" style="color:red; font-weight:bold;"></p>
   </div>
 
-  <!-- Main App Box -->
   <div id="app-box" class="hidden">
     <button style="background:#ef4444; margin-bottom:15px;" onclick="signOut()">Sign Out</button>
 
-    <!-- Admin Panel (Only visible to you) -->
     <div id="admin-box" class="card hidden">
       <h3>Post New Game (Admin)</h3>
       <input type="text" id="pkg" placeholder="Package (e.g. Free Daily, VIP)">
@@ -45,93 +41,157 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://uiuimxnanbdlmoqsvaur.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
+    const PROJECT_ID = 'uiuimxnanbdlmoqsvaur';
+    const BASE_URL = 'https://' + PROJECT_ID + '.supabase.co';
+    const API_KEY = 'sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
     const ADMIN_EMAIL = 'geminineves90@gmail.com';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    async function checkUser() {
-      const { data: { user } } = await sb.auth.getUser();
-      if (user) {
-        document.getElementById('auth-box').classList.add('hidden');
-        document.getElementById('app-box').classList.remove('hidden');
-        if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-          document.getElementById('admin-box').classList.remove('hidden');
-        }
-        loadGames();
+    let userToken = localStorage.getItem('sb_token') || '';
+    let userEmail = localStorage.getItem('sb_email') || '';
+
+    function showApp() {
+      document.getElementById('auth-box').classList.add('hidden');
+      document.getElementById('app-box').classList.remove('hidden');
+      if (userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        document.getElementById('admin-box').classList.remove('hidden');
       } else {
-        document.getElementById('auth-box').classList.remove('hidden');
-        document.getElementById('app-box').classList.add('hidden');
+        document.getElementById('admin-box').classList.add('hidden');
       }
+      loadGames();
+    }
+
+    function showAuth() {
+      document.getElementById('auth-box').classList.remove('hidden');
+      document.getElementById('app-box').classList.add('hidden');
     }
 
     async function signUp() {
-      document.getElementById('auth-msg').innerText = 'Creating account...';
-      const { error } = await sb.auth.signUp({
-        email: document.getElementById('email').value.trim(),
-        password: document.getElementById('password').value
-      });
-      document.getElementById('auth-msg').innerText = error ? error.message : 'Account created! You can now sign in.';
-    }
-
-    async function signIn() {
-      document.getElementById('auth-msg').innerText = 'Signing in...';
-      const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById('email').value.trim(),
-        password: document.getElementById('password').value
-      });
-      if (error) {
-        document.getElementById('auth-msg').innerText = error.message;
-      } else {
-        document.getElementById('auth-msg').innerText = '';
-        checkUser();
+      const msg = document.getElementById('auth-msg');
+      msg.innerText = 'Creating account...';
+      try {
+        const res = await fetch(BASE_URL + '/auth/v1/signup', {
+          method: 'POST',
+          headers: { 'apikey': API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.innerText = data.error_description || data.msg || data.message || 'Sign up failed';
+        } else {
+          msg.style.color = 'green';
+          msg.innerText = 'Account created! Now tap Sign In.';
+        }
+      } catch (err) {
+        msg.innerText = 'Network error: ' + err.message;
       }
     }
 
-    async function signOut() {
-      await sb.auth.signOut();
-      checkUser();
+    async function signIn() {
+      const msg = document.getElementById('auth-msg');
+      msg.style.color = 'red';
+      msg.innerText = 'Signing in...';
+      try {
+        const res = await fetch(BASE_URL + '/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          headers: { 'apikey': API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.innerText = data.error_description || data.msg || data.message || 'Invalid login details';
+        } else {
+          userToken = data.access_token;
+          userEmail = data.user.email;
+          localStorage.setItem('sb_token', userToken);
+          localStorage.setItem('sb_email', userEmail);
+          msg.innerText = '';
+          showApp();
+        }
+      } catch (err) {
+        msg.innerText = 'Network error: ' + err.message;
+      }
+    }
+
+    function signOut() {
+      userToken = '';
+      userEmail = '';
+      localStorage.removeItem('sb_token');
+      localStorage.removeItem('sb_email');
+      showAuth();
     }
 
     async function addGame() {
-      const { error } = await sb.from('games').insert([{
-        package_name: document.getElementById('pkg').value,
-        match_title: document.getElementById('match').value,
-        prediction: document.getElementById('pred').value,
-        odds: document.getElementById('odds').value
-      }]);
-      if (error) {
-        alert(error.message);
-      } else {
-        alert('Game posted!');
-        document.getElementById('pkg').value = '';
-        document.getElementById('match').value = '';
-        document.getElementById('pred').value = '';
-        document.getElementById('odds').value = '';
-        loadGames();
+      try {
+        const res = await fetch(BASE_URL + '/rest/v1/games', {
+          method: 'POST',
+          headers: {
+            'apikey': API_KEY,
+            'Authorization': 'Bearer ' + userToken,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({
+            package_name: document.getElementById('pkg').value,
+            match_title: document.getElementById('match').value,
+            prediction: document.getElementById('pred').value,
+            odds: document.getElementById('odds').value
+          })
+        });
+        if (!res.ok) {
+          const errData = await res.json();
+          alert('Error: ' + (errData.message || 'Could not post game'));
+        } else {
+          alert('Game posted!');
+          document.getElementById('pkg').value = '';
+          document.getElementById('match').value = '';
+          document.getElementById('pred').value = '';
+          document.getElementById('odds').value = '';
+          loadGames();
+        }
+      } catch (err) {
+        alert('Network error: ' + err.message);
       }
     }
 
     async function loadGames() {
-      const { data, error } = await sb.from('games').select('*').order('created_at', { ascending: false });
-      if (error) {
-        document.getElementById('games-list').innerText = error.message;
-        return;
+      const list = document.getElementById('games-list');
+      try {
+        const res = await fetch(BASE_URL + '/rest/v1/games?select=*&order=created_at.desc', {
+          headers: {
+            'apikey': API_KEY,
+            'Authorization': 'Bearer ' + userToken
+          }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          list.innerText = 'Error loading games: ' + (data.message || 'Session expired, sign out and back in.');
+          return;
+        }
+        if (!data || data.length === 0) {
+          list.innerText = 'No games posted yet.';
+          return;
+        }
+        list.innerHTML = data.map(g => `
+          <div class="card">
+            <span class="badge">${g.package_name}</span>
+            <h3>${g.match_title}</h3>
+            <p><strong>Pick:</strong> ${g.prediction} | <strong>Odds:</strong> ${g.odds}</p>
+          </div>
+        `).join('');
+      } catch (err) {
+        list.innerText = 'Network error: ' + err.message;
       }
-      if (!data || data.length === 0) {
-        document.getElementById('games-list').innerText = 'No games posted yet.';
-        return;
-      }
-      document.getElementById('games-list').innerHTML = data.map(g => `
-        <div class="card">
-          <span class="badge">${g.package_name}</span>
-          <h3>${g.match_title}</h3>
-          <p><strong>Pick:</strong> ${g.prediction} | <strong>Odds:</strong> ${g.odds}</p>
-        </div>
-      `).join('');
     }
 
-    checkUser();
+    if (userToken) {
+      showApp();
+    }
   </script>
 </body>
 </html>
