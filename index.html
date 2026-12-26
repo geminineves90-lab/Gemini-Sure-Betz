@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Game Packages</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 20px auto; padding: 15px; background: #f4f4f9; }
+    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; }
+    button { background: #2563eb; color: white; border: none; font-weight: bold; cursor: pointer; }
+    .badge { background: #10b981; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Login / Sign Up Box -->
+  <div id="auth-box" class="card">
+    <h2>Sign In to View Packages</h2>
+    <input type="email" id="email" placeholder="Email address">
+    <input type="password" id="password" placeholder="Password (min 6 chars)">
+    <button onclick="signIn()">Sign In</button>
+    <button style="background:#4b5563;" onclick="signUp()">Create Free Account</button>
+    <p id="auth-msg" style="color:red;"></p>
+  </div>
+
+  <!-- Main App Box -->
+  <div id="app-box" class="hidden">
+    <button style="background:#ef4444; margin-bottom:15px;" onclick="signOut()">Sign Out</button>
+
+    <!-- Admin Panel (Only visible to you) -->
+    <div id="admin-box" class="card hidden">
+      <h3>Post New Game (Admin)</h3>
+      <input type="text" id="pkg" placeholder="Package (e.g. Free Daily, VIP)">
+      <input type="text" id="match" placeholder="Match (e.g. Arsenal vs Chelsea)">
+      <input type="text" id="pred" placeholder="Prediction (e.g. Home Win)">
+      <input type="text" id="odds" placeholder="Odds (e.g. 1.85)">
+      <button onclick="addGame()">Post Game</button>
+    </div>
+
+    <h2>Available Packages</h2>
+    <div id="games-list">Loading games...</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
+    const ADMIN_EMAIL = 'geminineves90@gmail.com;
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function checkUser() {
+      const { data: { user } } = await sb.auth.getUser();
+      if (user) {
+        document.getElementById('auth-box').classList.add('hidden');
+        document.getElementById('app-box').classList.remove('hidden');
+        if (user.email === ADMIN_EMAIL) document.getElementById('admin-box').classList.remove('hidden');
+        loadGames();
+      } else {
+        document.getElementById('auth-box').classList.remove('hidden');
+        document.getElementById('app-box').classList.add('hidden');
+      }
+    }
+
+    async function signUp() {
+      const { error } = await sb.auth.signUp({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      });
+      document.getElementById('auth-msg').innerText = error ? error.message : 'Account created! You can now sign in.';
+    }
+
+    async function signIn() {
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      });
+      if (error) document.getElementById('auth-msg').innerText = error.message;
+      else checkUser();
+    }
+
+    async function signOut() { await sb.auth.signOut(); checkUser(); }
+
+    async function addGame() {
+      const { error } = await sb.from('games').insert([{
+        package_name: document.getElementById('pkg').value,
+        match_title: document.getElementById('match').value,
+        prediction: document.getElementById('pred').value,
+        odds: document.getElementById('odds').value
+      }]);
+      if (error) alert(error.message);
+      else { alert('Game posted!'); loadGames(); }
+    }
+
+    async function loadGames() {
+      const { data } = await sb.from('games').select('*').order('created_at', { ascending: false });
+      document.getElementById('games-list').innerHTML = data.map(g => `
+        <div class="card">
+          <span class="badge">${g.package_name}</span>
+          <h3>${g.match_title}</h3>
+          <p><strong>Pick:</strong> ${g.prediction} | <strong>Odds:</strong> ${g.odds}</p>
+        </div>
+      `).join('');
+    }
+
+    checkUser();
+  </script>
+</body>
+</html>
