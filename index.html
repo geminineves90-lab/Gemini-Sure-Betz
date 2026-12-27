@@ -11,30 +11,38 @@ body{font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px 16px;back
 .hdr{text-align:center;margin-bottom:20px}
 .hdr h1{font-size:28px;font-weight:900;color:#fff;text-shadow:0 0 20px rgba(56,189,248,.7)}
 .hdr p{font-size:12px;color:#38bdf8;font-weight:700;margin-top:4px;text-transform:uppercase;letter-spacing:1px}
-h2{font-size:20px;font-weight:800;margin-bottom:16px;text-align:center;color:#fff;text-shadow:0 0 18px rgba(56,189,248,.55)}
+h2{font-size:20px;font-weight:800;margin-bottom:16px;text-align:center;color:#fff}
 h3{font-size:18px;font-weight:700;margin-bottom:12px;color:#38bdf8}
-.card{background:rgba(15,28,56,.88);border:1px solid rgba(56,189,248,.35);padding:20px;border-radius:16px;margin-bottom:16px;box-shadow:0 0 25px rgba(14,165,233,.18)}
+.card{background:rgba(15,28,56,.88);border:1px solid rgba(56,189,248,.35);padding:20px;border-radius:16px;margin-bottom:16px}
 input,select{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid rgba(56,189,248,.3);background:#050c1c;color:#fff;font-size:15px;outline:none}
-input:focus,select:focus{border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.45)}
-button{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#030712;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 0 18px rgba(56,189,248,.45)}
-#btn-signup{background:transparent!important;border:1px solid rgba(56,189,248,.45);color:#7dd3fc;box-shadow:none}
-#btn-signout,.del{background:linear-gradient(135deg,#dc2626,#f43f5e)!important;color:#fff;box-shadow:0 0 14px rgba(244,63,94,.4);padding:10px;font-size:13px}
-#msg{text-align:center;margin-top:12px;font-size:14px;font-weight:700}
+button{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#030712;font-size:15px;font-weight:800;cursor:pointer}
+#btn-signup{background:transparent!important;border:1px solid rgba(56,189,248,.45);color:#7dd3fc}
+.forgot{display:block;text-align:right;color:#38bdf8;font-size:13px;font-weight:600;margin:2px 0 8px;cursor:pointer;text-decoration:underline}
+#btn-signout,.del{background:#e11d48!important;color:#fff;padding:10px;font-size:13px}
+#msg,#reset-msg{text-align:center;margin-top:12px;font-size:14px;font-weight:700}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.tab{width:auto;padding:8px 14px;margin:0;border-radius:20px;background:rgba(15,28,56,.8);border:1px solid rgba(56,189,248,.3);color:#bae6fd;font-size:13px;font-weight:600;box-shadow:none}
-.tab.active{background:#38bdf8;border-color:#38bdf8;color:#050a18;font-weight:800;box-shadow:0 0 14px rgba(56,189,248,.6)}
+.tab{width:auto;padding:8px 14px;margin:0;border-radius:20px;background:#0f1c38;border:1px solid rgba(56,189,248,.3);color:#bae6fd;font-size:13px}
+.tab.active{background:#38bdf8;color:#050a18;font-weight:800}
 .badge{display:inline-block;background:rgba(56,189,248,.15);color:#38bdf8;border:1px solid rgba(56,189,248,.5);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;text-transform:uppercase;margin-bottom:8px}
-.card p{background:#050c1c;border:1px solid rgba(56,189,248,.18);padding:10px 12px;border-radius:8px;font-size:14px;color:#bae6fd;margin-top:8px}
+.card p{background:#050c1c;padding:10px 12px;border-radius:8px;font-size:14px;color:#bae6fd;margin-top:8px}
 .card p b{color:#38bdf8}
-.wa-btn{display:block;width:100%;text-align:center;padding:13px;margin:18px 0 6px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 0 18px rgba(34,197,94,.45)}
+.wa-btn{display:block;width:100%;text-align:center;padding:13px;margin:18px 0 14px;border-radius:10px;background:#16a34a;color:#fff;font-size:15px;font-weight:800;text-decoration:none}
+.banner{width:100%;border-radius:14px;border:1px solid rgba(56,189,248,.35);display:block;margin-bottom:16px}
 </style>
 </head>
 <body>
 <div class="hdr"><h1>Gemini-Sure-Betz</h1><p>Daily Winning Game Packages</p></div>
+<div id="reset-box" class="card hidden">
+  <h2>Set New Password</h2>
+  <input type="password" id="new-pass" placeholder="New password (min 6 chars)">
+  <button id="btn-save-pass">Save Password</button>
+  <p id="reset-msg"></p>
+</div>
 <div id="auth-box" class="card">
   <h2>Sign In to View Packages</h2>
   <input type="email" id="email" placeholder="Email address">
   <input type="password" id="password" placeholder="Password (min 6 chars)">
+  <span id="btn-forgot" class="forgot">Forgot Password?</span>
   <button id="btn-signin">Sign In</button>
   <button id="btn-signup">Create Free Account</button>
   <p id="msg"></p>
@@ -58,26 +66,27 @@ button{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;backg
   <div id="list">Loading games...</div>
 </div>
 <a id="wa-link" class="wa-btn" href="#" target="_blank">WhatsApp: 0747920030</a>
+<img src="banner.jpg" alt="Gemini-Sure-Betz" class="banner" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='banner.png';}else{this.style.display='none';}">
 <script>
-const WA_NUMBER='256747920030';
-const URL_BASE='https://'+'uiuimxnanbdlmoqsvaur'+'.supabase.co';
-const KEY='sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A';
-const ADMIN='geminineves90@gmail.com';
-let token=localStorage.getItem('t')||'',email=localStorage.getItem('e')||'',games=[],filter='All';
-const $=id=>document.getElementById(id);
-$('wa-link').href='https://'+'wa.me/'+WA_NUMBER+'?text=Hello%20Gemini-Sure-Betz';
-const isAdmin=()=>email.toLowerCase()===ADMIN.toLowerCase();
-function openApp(){$('auth-box').classList.add('hidden');$('app-box').classList.remove('hidden');$('admin-box').classList.toggle('hidden',!isAdmin());fetchGames();}
-function openAuth(){token='';email='';localStorage.removeItem('t');localStorage.removeItem('e');$('auth-box').classList.remove('hidden');$('app-box').classList.add('hidden');}
-$('btn-signup').addEventListener('click',async()=>{$('msg').style.color='#7dd3fc';$('msg').innerText='Creating account...';try{const r=await fetch(URL_BASE+'/auth/v1/signup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const d=await r.json();if(!r.ok){$('msg').style.color='#f87171';$('msg').innerText=d.error_description||d.msg||d.message||'Sign up error';}else{$('msg').style.color='#38bdf8';$('msg').innerText='Account created! Tap Sign In.';}}catch(e){$('msg').style.color='#f87171';$('msg').innerText='Error: '+e.message;}});
-$('btn-signin').addEventListener('click',async()=>{$('msg').style.color='#7dd3fc';$('msg').innerText='Signing in...';try{const r=await fetch(URL_BASE+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const d=await r.json();if(!r.ok){$('msg').style.color='#f87171';$('msg').innerText=d.error_description||d.msg||d.message||'Invalid email or password';}else{token=d.access_token;email=d.user.email;localStorage.setItem('t',token);localStorage.setItem('e',email);$('msg').innerText='';openApp();}}catch(e){$('msg').style.color='#f87171';$('msg').innerText='Error: '+e.message;}});
-$('btn-signout').addEventListener('click',openAuth);
-$('btn-post').addEventListener('click',async()=>{const match_title=$('match').value.trim(),prediction=$('pred').value.trim(),odds=$('odds').value.trim();if(!match_title||!prediction||!odds)return alert('Fill in Match, Prediction, and Odds.');try{const r=await fetch(URL_BASE+'/rest/v1/games',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({package_name:$('pkg').value,match_title,prediction,odds})});if(!r.ok){const d=await r.json();alert('Failed: '+(d.message||'Check SQL policy'));}else{alert('Game posted!');$('match').value='';$('pred').value='';$('odds').value='';fetchGames();}}catch(e){alert('Error: '+e.message);}});
-$('tabs').addEventListener('click',e=>{if(!e.target.classList.contains('tab'))return;document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');filter=e.target.getAttribute('data-pkg');drawGames();});
-async function delGame(id){if(!confirm('Delete this game?'))return;const r=await fetch(URL_BASE+'/rest/v1/games?id=eq.'+id,{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+token}});if(r.ok)fetchGames();}
-function drawGames(){const shown=filter==='All'?games:games.filter(g=>g.package_name===filter);if(!shown.length){$('list').innerText='No games in this package yet.';return;}$('list').innerHTML=shown.map(g=>'<div class="card"><span class="badge">'+g.package_name+'</span><h3>'+g.match_title+'</h3><p><b>Pick:</b> '+g.prediction+' | <b>Odds:</b> '+g.odds+'</p>'+(isAdmin()?'<button class="del" onclick="delGame('+g.id+')">Delete</button>':'')+'</div>').join('');}
-async function fetchGames(){try{const r=await fetch(URL_BASE+'/rest/v1/games?select=*&order=created_at.desc',{headers:{apikey:KEY,Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok){openAuth();$('msg').style.color='#f87171';$('msg').innerText='Please sign in again.';return;}games=Array.isArray(d)?d:[];drawGames();}catch(e){$('list').innerText='Error: '+e.message;}}
-if(token)openApp();
+const U='https://'+'uiuimxnanbdlmoqsvaur'+'.supabase.co',K='sb_publishable_g-CzMp5h5VPGpz7Af_aOlw_Uj023w0A',ADM='geminineves90@gmail.com';
+let tok=localStorage.getItem('t')||'',em=localStorage.getItem('e')||'',gms=[],flt='All',rt='';
+const $=i=>document.getElementById(i),isA=()=>em.toLowerCase()===ADM.toLowerCase();
+$('wa-link').href='https://'+'wa.me/256747920030?text=Hello%20Gemini-Sure-Betz';
+if(location.hash.includes('type=recovery')){rt=new URLSearchParams(location.hash.slice(1)).get('access_token')||'';if(rt){$('auth-box').classList.add('hidden');$('reset-box').classList.remove('hidden');}}
+$('btn-forgot').onclick=async()=>{const m=$('email').value.trim();if(!m){$('msg').style.color='#f87171';$('msg').innerText='Enter your email first.';return;}$('msg').style.color='#7dd3fc';$('msg').innerText='Sending reset link...';const r=await fetch(U+'/auth/v1/recover',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:m})});$('msg').style.color=r.ok?'#38bdf8':'#f87171';$('msg').innerText=r.ok?'Reset link sent! Check your email.':'Failed to send link.';};
+$('btn-save-pass').onclick=async()=>{const p=$('new-pass').value;if(p.length<6){$('reset-msg').innerText='Min 6 chars';return;}const r=await fetch(U+'/auth/v1/user',{method:'PUT',headers:{apikey:K,Authorization:'Bearer '+rt,'Content-Type':'application/json'},body:JSON.stringify({password:p})});if(r.ok){location.hash='';$('reset-box').classList.add('hidden');$('auth-box').classList.remove('hidden');$('msg').style.color='#38bdf8';$('msg').innerText='Password saved! Sign in now.';}else{$('reset-msg').innerText='Link expired.';}};
+function openApp(){$('auth-box').classList.add('hidden');$('app-box').classList.remove('hidden');$('admin-box').classList.toggle('hidden',!isA());getG();}
+function openAuth(){tok='';em='';localStorage.removeItem('t');localStorage.removeItem('e');$('auth-box').classList.remove('hidden');$('app-box').classList.add('hidden');}
+$('btn-signup').onclick=async()=>{$('msg').style.color='#7dd3fc';$('msg').innerText='Creating account...';const r=await fetch(U+'/auth/v1/signup',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const d=await r.json();$('msg').style.color=r.ok?'#38bdf8':'#f87171';$('msg').innerText=r.ok?'Account created! Tap Sign In.':(d.msg||d.message||'Sign up error');};
+$('btn-signin').onclick=async()=>{$('msg').style.color='#7dd3fc';$('msg').innerText='Signing in...';const r=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const d=await r.json();if(!r.ok){$('msg').style.color='#f87171';$('msg').innerText=d.error_description||d.msg||'Invalid login';}else{tok=d.access_token;em=d.user.email;localStorage.setItem('t',tok);localStorage.setItem('e',em);$('msg').innerText='';openApp();}};
+$('btn-signout').onclick=openAuth;
+$('btn-post').onclick=async()=>{const match_title=$('match').value.trim(),prediction=$('pred').value.trim(),odds=$('odds').value.trim();if(!match_title||!prediction||!odds)return alert('Fill all fields');const r=await fetch(U+'/rest/v1/games',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({package_name:$('pkg').value,match_title,prediction,odds})});if(!r.ok)alert('Failed to post');else{alert('Posted!');$('match').value='';$('pred').value='';$('odds').value='';getG();}};
+$('tabs').onclick=e=>{if(!e.target.classList.contains('tab'))return;document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');flt=e.target.dataset.pkg;drawG();};
+async function delG(id){if(confirm('Delete?')&&(await fetch(U+'/rest/v1/games?id=eq.'+id,{method:'DELETE',headers:{apikey:K,Authorization:'Bearer '+tok}})).ok)getG();}
+function drawG(){const s=flt==='All'?gms:gms.filter(g=>g.package_name===flt);$('list').innerHTML=s.length?s.map(g=>'<div class="card"><span class="badge">'+g.package_name+'</span><h3>'+g.match_title+'</h3><p><b>Pick:</b> '+g.prediction+' | <b>Odds:</b> '+g.odds+'</p>'+(isA()?'<button class="del" onclick="delG('+g.id+')">Delete</button>':'')+'</div>').join(''):'No games in this package yet.';}
+async function getG(){const r=await fetch(U+'/rest/v1/games?select=*&order=created_at.desc',{headers:{apikey:K,Authorization:'Bearer '+tok}});if(!r.ok){openAuth();return;}gms=await r.json();drawG();}
+if(tok&&!rt)openApp();
 </script>
 </body>
 </html>
+
